@@ -1,0 +1,30 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // User profile images
+    match /users/{userId}/profile/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Baby photos
+    match /babies/{babyId}/photos/{allPaths=**} {
+      allow read, write: if request.auth != null && 
+        (resource.metadata.parentId == request.auth.uid || 
+         request.auth.token.role in ['pediatre', 'admin']);
+    }
+    
+    // Message attachments
+    match /messages/{messageId}/attachments/{allPaths=**} {
+      allow read, write: if request.auth != null && 
+        (resource.metadata.fromUserId == request.auth.uid || 
+         resource.metadata.toUserId == request.auth.uid);
+    }
+    
+    // Menu images
+    match /menus/{menuId}/images/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+        request.auth.token.role in ['pediatre', 'admin'];
+    }
+  }
+}
